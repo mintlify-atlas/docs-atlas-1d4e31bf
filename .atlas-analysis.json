@@ -1,0 +1,89 @@
+{
+  "projectType": "general",
+  "projectName": "Colab MCP",
+  "projectDescription": "An MCP (Model Context Protocol) server that bridges local AI agents to a live Google Colab notebook session in the browser.",
+  "theme": "luma",
+  "primaryColor": "#F9AB00",
+  "lightColor": "#FEF3CD",
+  "darkColor": "#E37400",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "supported-clients"
+            ]
+          },
+          {
+            "group": "How It Works",
+            "pages": [
+              "how-it-works/architecture",
+              "how-it-works/websocket-server",
+              "how-it-works/session-proxy"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/cli-options",
+              "configuration/mcp-clients",
+              "configuration/security"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/gemini-cli",
+              "guides/claude-code",
+              "guides/troubleshooting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Reference",
+        "groups": [
+          {
+            "group": "API Reference",
+            "pages": [
+              "reference/tools",
+              "reference/colab-websocket-server",
+              "reference/session-proxy",
+              "reference/middleware"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Bridges local AI agents (Claude Code, Gemini CLI, Windsurf) to a live Google Colab browser session",
+    "MCP (Model Context Protocol) server built on FastMCP",
+    "WebSocket-based proxy connecting local server to Colab UI",
+    "Automatic browser launch to open a Colab connection page",
+    "Token-based authentication for WebSocket connections",
+    "Single-client exclusivity — only one Colab tab can be connected at a time",
+    "Dynamic tool injection: exposes notebook editing tools only when Colab is connected",
+    "Notifies MCP client of tool availability changes via notifications/tools/list_changed",
+    "Installable via uvx directly from GitHub — no local clone required"
+  ],
+  "publicApiSurface": [
+    "colab-mcp CLI entry point (colab_mcp:main)",
+    "CLI flag: --log / -l (log directory)",
+    "CLI flag: --enable-proxy / -p (enable runtime proxy, default true)",
+    "MCP tool: open_colab_browser_connection — opens browser and waits for Colab to connect",
+    "ColabWebSocketServer — async context manager running a local WebSocket server",
+    "ColabWebSocketServer.token — URL-safe token for authentication",
+    "ColabWebSocketServer.port — dynamically assigned port",
+    "ColabWebSocketServer.connection_live — asyncio.Event signalling an active connection",
+    "ColabSessionProxy — orchestrates proxy server startup and cleanup",
+    "ColabProxyMiddleware — sends tool list change notifications on connect/disconnect",
+    "ColabProxyClient — manages the MCP client connected to Colab via WebSocket",
+    "check_session_proxy_tool_fn — tool function returning connection status"
+  ]
+}

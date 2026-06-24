@@ -1,0 +1,102 @@
+---
+title: "Configuring MCP Clients to Use Colab MCP"
+sidebarTitle: "MCP Clients"
+description: "Step-by-step configuration for Gemini CLI, Claude Code, and Windsurf to connect to the Colab MCP server using mcp.json or client-specific config files."
+---
+
+All supported MCP clients use the same JSON configuration block to describe the `colab-mcp` server, but the file path and the mechanism for loading that file differ between clients. The sections below walk through the exact steps for each supported client.
+
+<Tabs>
+  <Tab title="Gemini CLI">
+    Gemini CLI reads MCP server definitions from `~/.gemini/settings.json` for user-wide configuration, or from a project-level `mcp.json` file in the current working directory.
+
+    Add the following block to whichever file you prefer:
+
+    ```json
+    {
+      "mcpServers": {
+        "colab-mcp": {
+          "command": "uvx",
+          "args": ["git+https://github.com/googlecolab/colab-mcp"],
+          "timeout": 30000
+        }
+      }
+    }
+    ```
+
+    **Googlers:** If your environment points to a non-standard default PyPI index, `uvx` may fail to resolve the package. Add `"--index"` and `"https://pypi.org/simple"` to the `args` array to force resolution against the public index:
+
+    ```json
+    {
+      "mcpServers": {
+        "colab-mcp": {
+          "command": "uvx",
+          "args": [
+            "git+https://github.com/googlecolab/colab-mcp",
+            "--index",
+            "https://pypi.org/simple"
+          ],
+          "timeout": 30000
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Claude Code">
+    Claude Code looks for MCP server definitions in `.claude/mcp.json` inside your project root, or in a global configuration file. Create or edit the relevant file and add:
+
+    ```json
+    {
+      "mcpServers": {
+        "colab-mcp": {
+          "command": "uvx",
+          "args": ["git+https://github.com/googlecolab/colab-mcp"],
+          "timeout": 30000
+        }
+      }
+    }
+    ```
+
+    Claude Code's MCP integration supports the `notifications/tools/list_changed` notification, which is required for `colab-mcp`'s dynamic tool injection. When the Colab browser session connects or disconnects, the server sends this notification so Claude Code immediately picks up the updated tool list without requiring a restart.
+  </Tab>
+  <Tab title="Windsurf">
+    Windsurf exposes its MCP configuration through the Windsurf MCP settings panel, accessible from the command palette. Open the panel and add the following server definition:
+
+    ```json
+    {
+      "mcpServers": {
+        "colab-mcp": {
+          "command": "uvx",
+          "args": ["git+https://github.com/googlecolab/colab-mcp"],
+          "timeout": 30000
+        }
+      }
+    }
+    ```
+
+    Save the settings and restart or reload the MCP connection from the panel to apply the change.
+  </Tab>
+</Tabs>
+
+<Note>
+  The `timeout: 30000` value (30 seconds) is intentional and important. When an MCP client first starts `colab-mcp`, the server process must launch, open a local WebSocket port, and wait for you to open the Colab notebook in your browser and establish the browser-side connection. This handshake can take several seconds, and a shorter timeout may cause the client to give up before the connection is fully established.
+</Note>
+
+## Local development config
+
+If you have cloned the `colab-mcp` repository locally and want to run directly from source (for example, to test a change), use `uv run` instead of `uvx`:
+
+```json
+{
+  "mcpServers": {
+    "colab-mcp": {
+      "command": "uv",
+      "args": ["run", "colab-mcp"],
+      "cwd": "/path/to/github/colab-mcp",
+      "timeout": 30000
+    }
+  }
+}
+```
+
+Replace `/path/to/github/colab-mcp` with the absolute path to your local clone. The `cwd` field tells the client where to invoke `uv run` so it picks up the project's `pyproject.toml` and virtual environment.

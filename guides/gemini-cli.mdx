@@ -1,0 +1,104 @@
+---
+title: "Using Colab MCP with Gemini CLI"
+sidebarTitle: "Gemini CLI"
+description: "Set up Colab MCP with Google's Gemini CLI to let Gemini edit and execute Google Colab notebooks from your terminal."
+---
+
+This guide walks you through connecting [Gemini CLI](https://github.com/google-gemini/gemini-cli) — Google's terminal-based AI agent — to a live Google Colab notebook using Colab MCP. Once configured, Gemini can open a Colab browser session, read and write notebook cells, and execute Python code directly from your terminal conversation.
+
+<Steps>
+  <Step title="Install uv">
+    Colab MCP is distributed as a Python package and launched via `uvx`. Install `uv` using `pip`:
+
+    ```bash
+    pip install uv
+    ```
+  </Step>
+
+  <Step title="Configure Gemini CLI">
+    Add the Colab MCP server to Gemini CLI's MCP configuration. The settings file is typically located at `~/.gemini/settings.json`. Add the following `mcpServers` entry:
+
+    ```json
+    {
+      "mcpServers": {
+        "colab-mcp": {
+          "command": "uvx",
+          "args": ["git+https://github.com/googlecolab/colab-mcp"],
+          "timeout": 30000
+        }
+      }
+    }
+    ```
+
+    <Note>
+      **Googlers:** If you have a non-standard default PyPI index configured, `uvx` may fail to resolve the package. Add `"--index"` and `"https://pypi.org/simple"` to the `args` array to force resolution against the public PyPI index:
+
+      ```json
+      {
+        "mcpServers": {
+          "colab-mcp": {
+            "command": "uvx",
+            "args": ["--index", "https://pypi.org/simple", "git+https://github.com/googlecolab/colab-mcp"],
+            "timeout": 30000
+          }
+        }
+      }
+      ```
+    </Note>
+  </Step>
+
+  <Step title="Start Gemini CLI">
+    Launch the Gemini CLI in your terminal:
+
+    ```bash
+    gemini
+    ```
+
+    Gemini CLI will start and automatically connect to the configured MCP servers, including Colab MCP.
+  </Step>
+
+  <Step title="Open a Colab connection">
+    Ask Gemini to open a Colab browser connection. For example:
+
+    > *"Open a Colab browser connection"*
+
+    This prompts Gemini to call the `open_colab_browser_connection` tool, which generates a unique token, starts a local WebSocket server, and opens a Colab scratch notebook in your default browser.
+  </Step>
+
+  <Step title="Authorize in the browser">
+    A Google Colab scratch notebook (`empty.ipynb`) will open in your browser. Wait for it to finish loading and establish the WebSocket connection back to your local server. Once connected, you will see a confirmation message in the terminal indicating the Colab UI is successfully connected.
+  </Step>
+
+  <Step title="Work with notebooks">
+    Notebook editing tools are now available in your Gemini CLI session. You can ask Gemini to:
+
+    - Run Python code in the connected Colab notebook
+    - Read the output of executed cells
+    - Write or modify notebook cell content
+
+    For example:
+
+    > *"Run a cell that prints the current Python version"*
+
+    > *"Read the output of the last cell"*
+  </Step>
+</Steps>
+
+## Local development setup
+
+If you are contributing to Colab MCP or running it from a local source checkout, use the following configuration instead of `uvx`. Replace `/path/to/github/colab-mcp` with the actual path to your local clone:
+
+```json
+{
+  "mcpServers": {
+    "colab-mcp": {
+      "command": "uv",
+      "args": ["run", "colab-mcp"],
+      "cwd": "/path/to/github/colab-mcp",
+      "timeout": 30000
+    }
+  }
+}
+```
+
+This uses `uv run` to launch the server directly from the local project, picking up any uncommitted source changes automatically.

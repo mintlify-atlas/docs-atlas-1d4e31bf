@@ -1,0 +1,71 @@
+---
+title: "Colab MCP Architecture: Local Agent to Browser Bridge"
+sidebarTitle: "Architecture"
+description: "How Colab MCP connects local AI agents to Google Colab using a local MCP server, WebSocket proxy, and dynamic tool injection via FastMCP."
+---
+
+Colab MCP acts as a bridge between a locally running AI agent and a live Google Colab notebook open in your browser. At a high level, your MCP client sends standard MCP tool calls to the `colab-mcp` FastMCP server running on your machine. That server relays the messages over a local WebSocket connection to the Colab browser session, which handles the actual notebook execution and returns results back through the same path. The entire communication chain — from agent to notebook — happens over localhost WebSocket tunneling, with the browser as the real notebook runtime.
+
+## Three-Layer Architecture
+
+<CardGroup cols={3}>
+  <Card title="MCP Client" icon="terminal">
+    Tools like Claude Code, Gemini CLI, or Windsurf speak the Model Context Protocol directly to `colab-mcp`. They discover tools, call them, and receive results — unaware of the browser layer beneath.
+  </Card>
+  <Card title="Colab MCP Server" icon="server">
+    A [FastMCP](https://gofastmcp.com) server that receives tool calls, runs middleware, and proxies requests to the connected Colab session. It also injects the `open_colab_browser_connection` tool into every MCP response.
+  </Card>
+  <Card title="Colab Browser Session" icon="browser">
+    The Google Colab UI running in your browser connects back to the local server over WebSocket. It acts as the real notebook runtime — executing code, managing cells, and returning results.
+  </Card>
+</CardGroup>
+
+## Data Flow
+
+```text
+MCP Client  ←→  colab-mcp (FastMCP)  ←→  WebSocket  ←→  Google Colab (browser)
+```
+
+Every tool call from the MCP client travels right to left: the client sends an MCP JSON-RPC request to `colab-mcp`, the server forwards it over the local WebSocket to the Colab browser session, Colab executes the request and sends back a response, and the server returns that response to the client.
+
+## Startup Sequence
+
+<Steps>
+  <Step title="Server starts and launches the WebSocket proxy">
+    When `colab-mcp` starts, `ColabSessionProxy.start_proxy_server()` is called. This brings up a `ColabWebSocketServer` bound to `localhost` on a randomly assigned port (port `0` lets the OS pick a free port). The server generates a one-time URL-safe token via `secrets.token_urlsafe(16)` that it will require for all incoming connections.
+  </Step>
+  <Step title="Middleware is registered">
+    Two middleware layers are attached to the FastMCP server in order:
+    1. **`ColabProxyMiddleware`** — intercepts every MCP message to track Colab connection state and notify the client when it changes.
+    2. **`ToolInjectionMiddleware`** — injects the `open_colab_browser_connection` tool into every MCP tool list response, regardless of whether Colab is connected.
+  </Step>
+  <Step title="Client discovers the injected tool">
+    Because `ToolInjectionMiddleware` always adds `open_colab_browser_connection` to the tool list, the MCP client sees it immediately and can call it without any prior Colab connection.
+  </Step>
+  <Step title="Client calls open_colab_browser_connection">
+    When the MCP client calls the injected tool, the server opens the following URL in the system's default browser:
+
+    ```text
+    https://colab.research.google.com/notebooks/empty.ipynb#mcpProxyToken=<token>&mcpProxyPort=<port>
+    ```
+
+    The `mcpProxyToken` and `mcpProxyPort` fragments are read by the Colab UI to know where and how to connect back.
+  </Step>
+  <Step title="Colab authenticates and opens a WebSocket connection">
+    The Colab browser session reads the token and port from the URL fragment, then opens a WebSocket connection to `ws://localhost:<port>` — authenticating with the token in either an `Authorization: Bearer <token>` header or an `?access_token=<token>` query parameter.
+  </Step>
+  <Step title="Tools become available">
+    Once the WebSocket connection is established, `ColabProxyMiddleware` detects the state change from disconnected to connected and sends a `notifications/tools/list_changed` notification to the MCP client. The client then re-fetches the tool list and discovers the full set of notebook tools provided by the Colab session.
+  </Step>
+</Steps>
+
+<Note>
+  Only one browser tab can be connected to `colab-mcp` at a time. If a second connection is attempted while one is already active, the server immediately closes it with WebSocket close code `1013` ("Server is busy"). To switch sessions, close the existing browser tab first.
+</Note>
+
+## Further Reading
+
+For deeper implementation details, see:
+
+- [WebSocket Server](/how-it-works/websocket-server) — how `ColabWebSocketServer` handles authentication, single-client exclusivity, and message streaming.
+- [Session Proxy](/how-it-works/session-proxy) — how `ColabSessionProxy`, `ColabProxyClient`, and the middleware layers wire everything together.

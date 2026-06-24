@@ -1,0 +1,51 @@
+---
+title: "Colab MCP CLI Options and Startup Configuration"
+sidebarTitle: "CLI Options"
+description: "All command-line flags for the colab-mcp server: log directory, proxy enable/disable, and default behaviors extracted from the argument parser."
+---
+
+`colab-mcp` is normally started automatically by your MCP client when it reads your `mcp.json` configuration, so you rarely need to invoke it by hand. However, you can also run it directly from the terminal for debugging or scripting purposes, and every flag that controls its behavior can be passed either on the command line or through the `args` array in your MCP client config.
+
+## Basic invocation
+
+```bash
+uvx git+https://github.com/googlecolab/colab-mcp [options]
+```
+
+## Flags
+
+<ParamField path="-l / --log" type="string" default="<system temp dir>/colab-mcp-logs-*">
+  Directory to write log files into. When this flag is omitted, `colab-mcp` automatically creates a uniquely named directory under the system temp directory (e.g. `/tmp/colab-mcp-logs-abc123` on Linux/macOS). Provide an explicit path if you want logs to land in a stable, predictable location.
+</ParamField>
+
+<ParamField path="-p / --enable-proxy" type="boolean" default="true">
+  Enable the runtime proxy that bridges MCP tool calls through to the live Colab session running in your browser. This is on by default. Passing `--enable-proxy` explicitly is a no-op (the flag uses `store_true` semantics). To disable the proxy and run a bare MCP server with no Colab-specific tools, omit the flag entirely and set your config accordingly — see the [Security](/configuration/security) page for implications.
+</ParamField>
+
+## Usage examples
+
+### Custom log directory
+
+```bash
+uvx git+https://github.com/googlecolab/colab-mcp --log /tmp/my-colab-logs
+```
+
+### Specifying flags in `mcp.json`
+
+You can pass any CLI flag via the `args` array in your MCP client configuration. The following example writes logs to a fixed path:
+
+```json
+{
+  "mcpServers": {
+    "colab-mcp": {
+      "command": "uvx",
+      "args": ["git+https://github.com/googlecolab/colab-mcp", "--log", "/tmp/colab-logs"],
+      "timeout": 30000
+    }
+  }
+}
+```
+
+<Tip>
+  Log files are named after the time the server process started, using the pattern `colab-mcp.YYYY-MM-DD_HH-MM-SS.log`. This makes it easy to correlate a log file with a particular agent session when you have multiple runs stored in the same directory.
+</Tip>
