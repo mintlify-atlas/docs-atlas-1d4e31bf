@@ -22,6 +22,8 @@ The session proxy layer is the glue between the local FastMCP server and the liv
   <Card title="ColabProxyClient" icon="plug">
     Manages the `fastmcp.Client` connection to Colab through a `ColabTransport`. On startup it fires an `asyncio.Task` (`_start_proxy_client`) that blocks — via `ColabTransport.connect_session` — until the WebSocket server receives its first authenticated connection. Once the `Client` context is entered, `proxy_mcp_client` is set.
 
+    `is_connected()` requires **both** conditions to be true: `wss.connection_live.is_set()` (the WebSocket is currently open) **and** `proxy_mcp_client is not None` (the MCP client session has fully initialized). Either condition alone is not sufficient.
+
     The key method is `client_factory()`:
 
     ```python
@@ -85,15 +87,15 @@ The injected `open_colab_browser_connection` tool is the entry point for establi
     )
     ```
 
-    This opens `https://colab.research.google.com/notebooks/empty.ipynb#mcpProxyToken=<token>&mcpProxyPort=<port>` in the system browser and returns `False` (connection not yet confirmed).
+    This opens `https://colab.research.google.com/notebooks/empty.ipynb#mcpProxyToken=<token>&mcpProxyPort=<port>` in the system browser. The underlying tool function returns `False` at this point, but `ColabProxyMiddleware.on_call_tool` intercepts the result before it is returned to the client and replaces it with the final outcome after waiting for the connection (see next step).
   </Step>
   <Step title="ColabProxyMiddleware waits for connection">
-    `on_call_tool` in `ColabProxyMiddleware` detects that the tool call was for `open_colab_browser_connection` and that the proxy client is still not connected. It reports progress to the MCP client:
+    After `call_next` completes (the browser has been opened), `on_call_tool` in `ColabProxyMiddleware` checks whether the proxy client is now connected. If not yet connected, it reports progress to the MCP client and waits:
 
     - **1/3** — "The user is not connected to the Colab UI"
     - **2/3** — "Waiting for user to connect in Colab - will wait for 60s"
 
-    It then calls `proxy_client.await_proxy_connection()`, which awaits both `wss.connection_live` and the `_start_proxy_client` task — with a 60-second timeout.
+    It then calls `proxy_client.await_proxy_connection()`, which uses `asyncio.wait_for` with a `UI_CONNECTION_TIMEOUT` of 60.0 seconds to await both `wss.connection_live` being set and the `_start_proxy_client` task completing.
   </Step>
   <Step title="Connection confirmed or timed out">
     After the wait resolves, middleware checks `is_connected()` once more:

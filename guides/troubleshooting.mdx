@@ -17,7 +17,7 @@ When something goes wrong with Colab MCP, the best first step is to check the lo
 
     Some clients may also require a manual tool refresh or a full restart to pick up the updated tool list after connecting. Consult your client's documentation for details.
 
-    **Also check:** Make sure you have not accidentally set `--enable-proxy` to `false` when starting `colab-mcp`. The proxy is enabled by default; disabling it suppresses all notebook tools entirely.
+    **Also check:** Confirm that the `colab-mcp` process started successfully and that the proxy is running. The proxy is enabled by default and cannot be disabled via a command-line flag — if the server started without errors, the proxy should be active.
   </Accordion>
 
   <Accordion title="Connection timeout after 60 seconds">

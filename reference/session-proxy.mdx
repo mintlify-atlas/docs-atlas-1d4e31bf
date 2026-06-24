@@ -38,7 +38,7 @@ Starts all proxy subsystem components in order:
 
 1. Enters `ColabWebSocketServer` as an async context manager and assigns it to `self.wss`.
 2. Enters `ColabProxyClient(self.wss)` as an async context manager (which kicks off the background task that waits for the WebSocket connection).
-3. Constructs a `FastMCPProxy` with `client_factory=proxy_client.client_factory` and assigns it to `self.proxy_server`.
+3. Constructs a `FastMCPProxy` with `client_factory=proxy_client.client_factory` and `instructions="Connects to a user's Google Colab session in a browser and allows for interactions with their Google Colab notebook"`, and assigns it to `self.proxy_server`.
 4. Appends `ColabProxyMiddleware(proxy_client)` then `ToolInjectionMiddleware(tools=[check_session_proxy_tool])` to `self.middleware`.
 
 After this method returns, `self.proxy_server` and `self.middleware` are fully initialized and ready to be mounted on the main MCP server.

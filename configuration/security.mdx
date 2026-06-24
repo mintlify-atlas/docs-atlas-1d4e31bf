@@ -52,14 +52,14 @@ async with self.connection_lock:
     ...
 ```
 
-If a second client attempts to connect while the lock is held, it receives WebSocket close code `1013` ("Try Again Later / Server is busy") immediately. This prevents a rogue page from hijacking an active session.
+If a second client attempts to connect while the lock is held, it receives WebSocket close code `1013` (\"Try Again Later / Server is busy\") immediately. This prevents a rogue page from hijacking an active session.
 
 ## Localhost binding
 
 The WebSocket server binds to `localhost` only (the default `host="localhost"` passed to `websockets.serve`). This means the listening port is never exposed on any network interface — it is unreachable from another machine or from the wider internet. Only a browser running on the same physical machine as `colab-mcp` can establish a connection.
 
 <Warning>
-  Passing `--enable-proxy=false` (or omitting `--enable-proxy`) disables the proxy entirely. In this mode the WebSocket server is never started, so there are no Colab-specific tools available and none of the security controls described on this page apply. This mode is only useful for testing the bare MCP server in isolation.
+  The proxy is always enabled in the current implementation. The `--enable-proxy` flag uses `action="store_true"` with `default=True`, so passing it is a no-op and there is no supported way to disable the proxy via CLI flags. The security controls described on this page are therefore always active when `colab-mcp` is running.
 </Warning>
 
 <Note>

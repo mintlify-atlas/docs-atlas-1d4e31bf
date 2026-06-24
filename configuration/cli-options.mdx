@@ -19,7 +19,7 @@ uvx git+https://github.com/googlecolab/colab-mcp [options]
 </ParamField>
 
 <ParamField path="-p / --enable-proxy" type="boolean" default="true">
-  Enable the runtime proxy that bridges MCP tool calls through to the live Colab session running in your browser. This is on by default. Passing `--enable-proxy` explicitly is a no-op (the flag uses `store_true` semantics). To disable the proxy and run a bare MCP server with no Colab-specific tools, omit the flag entirely and set your config accordingly — see the [Security](/configuration/security) page for implications.
+  Enable the runtime proxy that bridges MCP tool calls through to the live Colab session running in your browser. The proxy is **always enabled** in the current implementation: the argument parser sets `default=True` and uses `action="store_true"`, so passing `--enable-proxy` explicitly is a no-op and there is no flag to turn it off. This flag is reserved for a future disable mechanism.
 </ParamField>
 
 ## Usage examples

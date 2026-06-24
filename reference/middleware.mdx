@@ -39,13 +39,14 @@ async def on_call_tool(context, call_next) -> ToolResult
 
 Called whenever the MCP client invokes a tool. For most tools this method simply returns the result of `call_next(context)` unchanged.
 
-For the `open_colab_browser_connection` tool, when the Colab session is **not** already connected at the time the result is returned, the method takes over the response:
+For the `open_colab_browser_connection` tool, the method always calls `call_next(context)` first (which triggers `check_session_proxy_tool_fn` to open the browser if needed). After `call_next` returns, if `is_connected()` is `True`, the raw result is returned immediately — no waiting occurs.
 
-1. Calls `call_next(context)` first (which triggers `check_session_proxy_tool_fn` to open the browser if needed).
-2. Reports progress step **1/3**: `"The user is not connected to the Colab UI"`.
-3. Reports progress step **2/3**: `"Waiting for user to connect in Colab - will wait for 60s"`.
-4. Calls `await proxy_client.await_proxy_connection()` — waits up to `UI_CONNECTION_TIMEOUT` (60.0s).
-5. Reports progress step **3/3**:
+If `is_connected()` is `False` after `call_next` returns, the method takes over the response and performs the connection wait:
+
+1. Reports progress step **1/3**: `"The user is not connected to the Colab UI"`.
+2. Reports progress step **2/3**: `"Waiting for user to connect in Colab - will wait for 60s"`.
+3. Calls `await proxy_client.await_proxy_connection()` — waits up to `UI_CONNECTION_TIMEOUT` (60.0s).
+4. Reports progress step **3/3**:
    - On success: `"The Colab UI is successfully connected!"` — returns `ToolResult` with `{"result": True}`.
    - On timeout: `"Timeout while waiting for the user to connect."` — returns `ToolResult` with `{"result": False}`.
 

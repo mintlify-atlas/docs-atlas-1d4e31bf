@@ -97,11 +97,12 @@ If the `access_token=<token>` string is present anywhere in the request path, th
 
 ### HTTP error responses
 
-| Code | Condition |
-|------|-----------|
-| `401 Missing authorization` | No `Authorization` header was provided and no `access_token` URL parameter was present. |
-| `400 Invalid authorization header` | The `Authorization` header was present but malformed (e.g. wrong scheme, or could not be split into two parts). |
-| `403 Bad authorization token` | The header was well-formed but the token value did not match. |
+| Code | Response text | Condition |
+|------|--------------|-----------|
+| `401` | `Missing authorization` | No `Authorization` header was provided and no `access_token` URL parameter was present. |
+| `400` | `Invalid authorization header` | The `Authorization` header was present but the scheme was not `bearer`. |
+| `400` | `Invalid header format` | The `Authorization` header value could not be split into two parts (no space separator). |
+| `403` | `Bad authorization token` | The header was well-formed but the token value did not match. |
 
 ### WebSocket close code `1013`
 

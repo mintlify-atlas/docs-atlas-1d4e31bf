@@ -1,7 +1,7 @@
 ---
-title: "MCP Clients Compatible with Colab MCP"
+title: "Colab MCP Supported Clients: Requirements and Verified List"
 sidebarTitle: "Supported Clients"
-description: "Colab MCP requires MCP clients that support notifications/tools/list_changed and run locally. Verified clients include Gemini CLI, Claude Code, and Windsurf."
+description: "Colab MCP works with MCP clients that support notifications/tools/list_changed and run locally. Verified clients: Gemini CLI, Claude Code, Windsurf."
 ---
 
 Not every MCP client works with Colab MCP — two specific requirements narrow the field. First, the client must support the `notifications/tools/list_changed` notification: because notebook tools are injected dynamically only after the Colab browser session connects, the client needs to handle this notification to discover the new tools at runtime rather than relying on a fixed tool list captured at startup. Second, the client must run locally on your machine: Colab MCP's WebSocket server binds exclusively to `localhost`, so any agent running in the cloud or on a remote server cannot reach it. The following clients have been verified to meet both requirements.

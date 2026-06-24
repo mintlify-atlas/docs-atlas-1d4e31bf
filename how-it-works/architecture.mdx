@@ -31,16 +31,18 @@ Every tool call from the MCP client travels right to left: the client sends an M
 ## Startup Sequence
 
 <Steps>
-  <Step title="Server starts and launches the WebSocket proxy">
-    When `colab-mcp` starts, `ColabSessionProxy.start_proxy_server()` is called. This brings up a `ColabWebSocketServer` bound to `localhost` on a randomly assigned port (port `0` lets the OS pick a free port). The server generates a one-time URL-safe token via `secrets.token_urlsafe(16)` that it will require for all incoming connections.
+  <Step title="WebSocket server starts and token is generated">
+    When `colab-mcp` starts, `ColabSessionProxy.start_proxy_server()` is called. This brings up a `ColabWebSocketServer` bound to `localhost` on a randomly assigned port (`port=0` lets the OS pick a free port). During construction, the server generates a one-time URL-safe token via `secrets.token_urlsafe(16)` that it will require for all incoming connections. The assigned port is available as `server.port` after the context manager enters.
   </Step>
-  <Step title="Middleware is registered">
-    Two middleware layers are attached to the FastMCP server in order:
-    1. **`ColabProxyMiddleware`** — intercepts every MCP message to track Colab connection state and notify the client when it changes.
+  <Step title="ColabProxyClient and FastMCPProxy are created">
+    A `ColabProxyClient` is started against the new WebSocket server. It immediately fires a background task (`_start_proxy_client`) that blocks until a Colab browser session connects. A `FastMCPProxy` is then created with `client_factory=proxy_client.client_factory` and the instructions string `"Connects to a user's Google Colab session in a browser and allows for interactions with their Google Colab notebook"`, so all proxied tool calls are routed dynamically based on connection state.
+  </Step>
+  <Step title="Middleware is registered in order">
+    Two middleware layers are appended to the middleware list in this exact order:
+    1. **`ColabProxyMiddleware`** — must be first; intercepts every MCP message to set connection-state context values (`fe_connected`, `proxy_token`, `proxy_port`) and notify the client when connectivity changes.
     2. **`ToolInjectionMiddleware`** — injects the `open_colab_browser_connection` tool into every MCP tool list response, regardless of whether Colab is connected.
-  </Step>
-  <Step title="Client discovers the injected tool">
-    Because `ToolInjectionMiddleware` always adds `open_colab_browser_connection` to the tool list, the MCP client sees it immediately and can call it without any prior Colab connection.
+
+    Because `ColabProxyMiddleware` runs first, the context values it sets are always available when `ToolInjectionMiddleware` and downstream tool handlers run.
   </Step>
   <Step title="Client calls open_colab_browser_connection">
     When the MCP client calls the injected tool, the server opens the following URL in the system's default browser:
@@ -52,7 +54,7 @@ Every tool call from the MCP client travels right to left: the client sends an M
     The `mcpProxyToken` and `mcpProxyPort` fragments are read by the Colab UI to know where and how to connect back.
   </Step>
   <Step title="Colab authenticates and opens a WebSocket connection">
-    The Colab browser session reads the token and port from the URL fragment, then opens a WebSocket connection to `ws://localhost:<port>` — authenticating with the token in either an `Authorization: Bearer <token>` header or an `?access_token=<token>` query parameter.
+    The Colab browser session reads the token and port from the URL fragment, then opens a WebSocket connection to `ws://localhost:<port>` — authenticating with the token in either an `?access_token=<token>` query parameter or an `Authorization: Bearer <token>` header.
   </Step>
   <Step title="Tools become available">
     Once the WebSocket connection is established, `ColabProxyMiddleware` detects the state change from disconnected to connected and sends a `notifications/tools/list_changed` notification to the MCP client. The client then re-fetches the tool list and discovers the full set of notebook tools provided by the Colab session.
